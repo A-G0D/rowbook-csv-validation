@@ -1,0 +1,177 @@
+test_pin_binds_baseline_and_policy (__main__.Approve.test_pin_binds_baseline_and_policy) ... ok
+test_refuses_invalid_baseline_and_contract (__main__.Approve.test_refuses_invalid_baseline_and_contract) ... ok
+test_requires_flag_and_prints_only_pin (__main__.Approve.test_requires_flag_and_prints_only_pin) ... ok
+test_cli_and_browser_emit_identical_bytes (__main__.BrowserParity.test_cli_and_browser_emit_identical_bytes) ... ok
+test_ui_structure_and_csp (__main__.BrowserParity.test_ui_structure_and_csp) ... ok
+test_invalid_contracts (__main__.Contracts.test_invalid_contracts) ... ok
+test_nonregular_and_missing (__main__.Contracts.test_nonregular_and_missing) ... ok
+test_raw_byte_cases (__main__.Contracts.test_raw_byte_cases) ... ok
+test_exit_table_documented (__main__.Docs.test_exit_table_documented) ... ok
+test_selector_alignment (__main__.Docs.test_selector_alignment) ... ok
+test_baseline_failures (__main__.Inputs.test_baseline_failures) ... ok
+test_candidate_failures (__main__.Inputs.test_candidate_failures) ... ok
+test_boundary_is_inclusive (__main__.Outcomes.test_boundary_is_inclusive) ... ok
+test_deterministic_and_no_raw_values (__main__.Outcomes.test_deterministic_and_no_raw_values) ... ok
+test_error_dominates_warning (__main__.Outcomes.test_error_dominates_warning) ... ok
+test_invalid_data_kinds (__main__.Outcomes.test_invalid_data_kinds) ... ok
+test_pass (__main__.Outcomes.test_pass) ... ok
+test_removals_fail (__main__.Outcomes.test_removals_fail) ... ok
+test_warehouse_update_warns (__main__.Outcomes.test_warehouse_update_warns) ... ok
+test_forged_pins_are_classified (__main__.Pins.test_forged_pins_are_classified) ... ok
+test_format_only_contract_change_keeps_pin (__main__.Pins.test_format_only_contract_change_keeps_pin) ... ok
+test_malformed (__main__.Pins.test_malformed) ... ok
+test_missing (__main__.Pins.test_missing) ... ok
+test_no_repository_fallback_or_flag (__main__.Pins.test_no_repository_fallback_or_flag) ... ok
+test_policy_weakening_is_untrusted (__main__.Pins.test_policy_weakening_is_untrusted) ... ok
+test_recovery_after_failures_without_reapproval (__main__.Pins.test_recovery_after_failures_without_reapproval) ... ok
+test_stale_baseline_then_recovery (__main__.Pins.test_stale_baseline_then_recovery) ... ok
+test_trailing_newline_in_env_is_tolerated (__main__.Pins.test_trailing_newline_in_env_is_tolerated) ... ok
+test_internal_error (__main__.Usage.test_internal_error) ... ok
+test_usage_errors (__main__.Usage.test_usage_errors) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 5.156s
+
+OK
+PASS panel interface ids present exactly once
+PASS limits exposed and rows<=50000
+PASS multiline/quoted/CRLF/Unicode run ok
+PASS multiline: diff matches csv+Counter oracle
+PASS utf8-boundary run ok (len>chunk=True)
+PASS utf8-boundary: diff matches csv+Counter oracle
+PASS utf8-boundary: exactly one changed row
+PASS split-quote-pair run ok (len>chunk=True)
+PASS split-quote-pair: diff matches csv+Counter oracle
+PASS split-quote-pair: exactly one changed row
+PASS sample text shows emoji key
+PASS reject width
+PASS reject bad quote
+PASS reject unterminated quote
+PASS reject duplicate header
+PASS reject invalid utf8
+PASS reject truncated utf8
+PASS reject data after quote
+PASS reject field too long
+PASS reject too many columns
+PASS reject bare CR
+PASS reject empty file
+PASS reject malformed baseline
+PASS progress mid-run (Escape) 0<9<100 and running
+PASS cancel button enabled while running
+PASS cancelled via Escape
+PASS stale work discarded after Escape
+PASS progress mid-run (button) 0<9<100 and running
+PASS cancel button enabled while running
+PASS cancelled via button
+PASS stale work discarded after button
+PASS retry after cancel succeeds
+PASS retry: diff matches csv+Counter oracle
+PASS duplicate keys run ok
+PASS duplicates: diff matches csv+Counter oracle
+PASS quality groups exact vs conflicting dup keys
+PASS ambiguous key not paired
+PASS invalid numeric blocks pin
+PASS empty key blocks pin
+PASS differing schema requires migration
+PASS unsafe migration rejected: unknown target
+PASS unsafe migration rejected: collision
+PASS unsafe migration rejected: incomplete (empty map)
+PASS unsafe migration rejected: unconfirmed
+PASS unsafe migration rejected: malformed line
+PASS good migration ok
+PASS migration: diff matches csv+Counter oracle
+PASS audit shows original and mapped
+PASS pin rev/base hashes match hashlib
+PASS pin sizes/rows
+PASS pin self checksum
+PASS contract + migration hashes recomputed
+PASS lineage hash recomputed
+PASS re-import verifies good pin
+PASS tampered pin (stale checksum) fails closed
+PASS re-sealed tampered pin fails closed
+PASS modified file vs good pin fails closed
+PASS truncated pin fails closed
+PASS benchmark run ok (rows 50000/49900)
+PASS benchmark: diff matches csv+Counter oracle
+PASS benchmark pin hashes match hashlib
+INFO bench: bytes base=839725 rev=839120, end-to-end (file input->validation->diff->pin) 0.29s; JSHeapUsedSize (CDP Performance.getMetrics, JS-heap proxy, not RSS): baseline=48.4MB sampled-peak(~10ms polls, lower bound)=60.0MB after=61.7MB
+PASS no console/CSP/page errors
+PASS no external requests attempted
+RESULT: 63/63 passed
+PASS prereq: node v22.23.3; engine template substituted [0.02s]
+PASS usage: usage errors exit 2, --version exit 0 [0.14s]
+PASS deterministic_and_private: identical bytes (2742 B) across runs; no raw cells/samples by default; validate self-compare ok [0.15s]
+PASS idempotent_and_conflict: same retry -> identical (rc0); different content/foreign file -> conflict (rc5), originals untouched [0.12s]
+PASS concurrent_writers: barrier-synchronised writers at the link step: exactly one winner each time, loser identical/conflict, no leftovers [0.16s]
+PASS interruption_recovery: kill before link -> roll-forward byte-identical; kill after link -> redundant temp removed; partial discarded; decoys/live/conflict untouched [0.35s]
+PASS corruption_and_verify_pin: valid report verifies; 5 corruption variants rejected with rc 6; wrong pin rc 1 [0.37s]
+PASS refusals: symlink/FIFO(returned in 0.02s)/dir/missing/oversize(16 MiB+1 sparse)/--max-bytes refused rc3; symlink-out rc5; bad header names rc1 [0.33s]
+PASS malformed: empty and unterminated-quote files refused (rc 1), no report written [0.05s]
+PASS content_cases: duplicate keys are non-blocking; multiline/quoted/unicode/CRLF inputs load; changes visible [0.12s]
+PASS blocking_quality: blocking quality refused for: empty_key, non_numeric (others, if any, are non-blocking in the core) [0.05s]
+PASS migration: rename+migration bmap [0,1,2]; permuted revision bmap [2,0,1]; nonexistent-column migration refused [0.12s]
+PASS batch: batch: rc 8 on partial failure, idempotent rerun, byte-equal to single runs, strict manifest (rc 2) [0.19s]
+PASS browser_parity: seeds-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected | seeds-no-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected | seeds-self: summary equal (7 counters), pin accepted, corrupted pin rejected | synthetic-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected | synthetic-no-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected [1.07s]
+PASS benchmark: 50000 base rows / 49950 rev rows, single worker, 3 trials; median pipeline 0.13s, min 0.13s, max 0.14s; trial 1: pipeline 0.13s (compare 0.10s, inspect 0.03s), peak child RSS 121 MiB; trial 2: pipeline 0.14s (compare 0.11s, inspect 0.03s), peak child RSS 120 MiB; trial 3: pipeline 0.13s (compare 0.11s, inspect 0.02s), peak child RSS 120 MiB; reports byte-identical across trials [0.42s]
+
+15/15 passed
+PASS fixture: seeds.csv has expected header, 210 rows, 70 per class
+PASS file import parsed 210 rows (CRLF input)
+PASS schema edit marks results stale
+PASS clean Seeds: zero errors, per-class groups 70/0/0 [ui errors=0 oracle=0 badrows=0 kinds=0]
+PASS tight range + unique: issues & per-group counts match oracle [ui errors=297 oracle=297 badrows=209 kinds=2]
+PASS oracle case is non-trivial [expected errors=297]
+PASS snapshot disabled while invalid
+PASS repair schema -> valid again
+PASS cancelled validation is discarded
+PASS corrupted rows: grouped issues/groups match oracle [ui errors=46 oracle=46 badrows=45 kinds=6]
+PASS all corruption kinds reported
+PASS source reference points at row 4 / line 5 [row 4 (line 5), row 21 (line 22), row 38 (line 39), row 55 (line 56), row 72 (li]
+PASS snapshot refused for invalid data
+PASS malformed input rejected: unterminated quote
+PASS malformed input rejected: duplicate headers
+PASS malformed input rejected: stray quote
+PASS malformed input rejected: text after quote
+PASS repair after rejection: valid again, schema kept
+PASS oversize file refused, prior state intact
+PASS two versions kept
+PASS v1->v2 diff matches independent reference [+2 -2 ~3 =205]
+PASS diff refused when key columns differ
+PASS schema-mismatch diff: dropped column reported, rows equal
+PASS inspect shows recomputed hash match
+PASS export: 4 versions, hashes and parents verified by hashlib
+PASS export rows equal source data
+PASS sha256 in page equals hashlib
+PASS all controls have accessible names [unnamed=0]
+PASS Ctrl+Enter parses
+PASS Enter on Validate runs validation
+PASS Space toggles a checkbox
+PASS Tab moves focus with visible outline [['SELECT', 'solid', '3px']]
+PASS 360px viewport: no page overflow, buttons inside viewport [overflow=0]
+PASS hostile names rendered as text only [['<b>b</b>', '<script>window.__pwn=2</script>']]
+PASS tamper refused: edited cell
+PASS tamper refused: edited + one hash recomputed (chain break)
+PASS tamper refused: extra key
+PASS tamper refused: ragged row
+PASS tamper refused: truncated JSON
+PASS fully re-hashed forgery is accepted (chain is not authentication)
+PASS genuine file restores after refusals
+PASS restored hashes equal exported
+PASS restored diff matches reference
+PASS restored inspect shows hash match
+PASS app usable after restore (import + validate)
+bench: warmup=5 samples=30 per boundary; single machine, nothing extrapolated
+PASS bench data x1 (210 rows) UI result equals oracle [ui errors=46 oracle=46 badrows=45 kinds=6]
+PASS bench x1 validate core (sync, rows already parsed): n=30 median=0.10ms p95=0.20ms [result signature ['46/45'] expected 46/45]
+PASS bench x1 parse core (sync): n=30 median=0.10ms p95=0.20ms [result signature ['210/0'] expected 210/0]
+PASS bench x1 pipeline parse+validate (async, yields, no DOM): n=30 median=15.40ms p95=15.90ms [result signature ['46/45'] expected 46/45]
+PASS bench x1 UI click->rendered result (validate+DOM render): n=30 median=11.10ms p95=11.90ms [result signature ['46/45'] expected 46/45]
+PASS bench data x10 (2100 rows) UI result equals oracle [ui errors=460 oracle=460 badrows=450 kinds=6]
+PASS bench x10 validate core (sync, rows already parsed): n=30 median=0.90ms p95=1.20ms [result signature ['460/450'] expected 460/450]
+PASS bench x10 parse core (sync): n=30 median=0.55ms p95=0.70ms [result signature ['2100/0'] expected 2100/0]
+PASS bench x10 pipeline parse+validate (async, yields, no DOM): n=30 median=89.75ms p95=91.50ms [result signature ['460/450'] expected 460/450]
+PASS bench x10 UI click->rendered result (validate+DOM render): n=30 median=66.80ms p95=72.20ms [result signature ['460/450'] expected 460/450]
+PASS no network/non-file requests [[]]
+PASS no uncaught page errors [[]]
+PASS total runtime under 45s [13.0s]
+58/58 checks passed
