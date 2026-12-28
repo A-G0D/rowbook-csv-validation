@@ -1,0 +1,60 @@
+PASS fixture: seeds.csv has expected header, 210 rows, 70 per class
+PASS file import parsed 210 rows (CRLF input)
+PASS schema edit marks results stale
+PASS clean Seeds: zero errors, per-class groups 70/0/0 [ui errors=0 oracle=0 badrows=0 kinds=0]
+PASS tight range + unique: issues & per-group counts match oracle [ui errors=297 oracle=297 badrows=209 kinds=2]
+PASS oracle case is non-trivial [expected errors=297]
+PASS snapshot disabled while invalid
+PASS repair schema -> valid again
+PASS cancelled validation is discarded
+PASS corrupted rows: grouped issues/groups match oracle [ui errors=46 oracle=46 badrows=45 kinds=6]
+PASS all corruption kinds reported
+PASS source reference points at row 4 / line 5 [row 4 (line 5), row 21 (line 22), row 38 (line 39), row 55 (line 56), row 72 (li]
+PASS snapshot refused for invalid data
+PASS malformed input rejected: unterminated quote
+PASS malformed input rejected: duplicate headers
+PASS malformed input rejected: stray quote
+PASS malformed input rejected: text after quote
+PASS repair after rejection: valid again, schema kept
+PASS oversize file refused, prior state intact
+PASS two versions kept
+PASS v1->v2 diff matches independent reference [+2 -2 ~3 =205]
+PASS diff refused when key columns differ
+PASS schema-mismatch diff: dropped column reported, rows equal
+PASS inspect shows recomputed hash match
+PASS export: 4 versions, hashes and parents verified by hashlib
+PASS export rows equal source data
+PASS sha256 in page equals hashlib
+PASS all controls have accessible names [unnamed=0]
+PASS Ctrl+Enter parses
+PASS Enter on Validate runs validation
+PASS Space toggles a checkbox
+PASS Tab moves focus with visible outline [['SELECT', 'solid', '3px']]
+PASS 360px viewport: no page overflow, buttons inside viewport [overflow=0]
+PASS hostile names rendered as text only [['<b>b</b>', '<script>window.__pwn=2</script>']]
+PASS tamper refused: edited cell
+PASS tamper refused: edited + one hash recomputed (chain break)
+PASS tamper refused: extra key
+PASS tamper refused: ragged row
+PASS tamper refused: truncated JSON
+PASS fully re-hashed forgery is accepted (chain is not authentication)
+PASS genuine file restores after refusals
+PASS restored hashes equal exported
+PASS restored diff matches reference
+PASS restored inspect shows hash match
+PASS app usable after restore (import + validate)
+bench: warmup=5 samples=30 per boundary; single machine, nothing extrapolated
+PASS bench data x1 (210 rows) UI result equals oracle [ui errors=46 oracle=46 badrows=45 kinds=6]
+PASS bench x1 validate core (sync, rows already parsed): n=30 median=0.10ms p95=0.30ms [result signature ['46/45'] expected 46/45]
+PASS bench x1 parse core (sync): n=30 median=0.10ms p95=0.20ms [result signature ['210/0'] expected 210/0]
+PASS bench x1 pipeline parse+validate (async, yields, no DOM): n=30 median=15.40ms p95=16.10ms [result signature ['46/45'] expected 46/45]
+PASS bench x1 UI click->rendered result (validate+DOM render): n=30 median=10.85ms p95=12.20ms [result signature ['46/45'] expected 46/45]
+PASS bench data x10 (2100 rows) UI result equals oracle [ui errors=460 oracle=460 badrows=450 kinds=6]
+PASS bench x10 validate core (sync, rows already parsed): n=30 median=0.90ms p95=1.20ms [result signature ['460/450'] expected 460/450]
+PASS bench x10 parse core (sync): n=30 median=0.55ms p95=0.70ms [result signature ['2100/0'] expected 2100/0]
+PASS bench x10 pipeline parse+validate (async, yields, no DOM): n=30 median=90.05ms p95=91.60ms [result signature ['460/450'] expected 460/450]
+PASS bench x10 UI click->rendered result (validate+DOM render): n=30 median=66.70ms p95=72.10ms [result signature ['460/450'] expected 460/450]
+PASS no network/non-file requests [[]]
+PASS no uncaught page errors [[]]
+PASS total runtime under 45s [12.7s]
+58/58 checks passed
