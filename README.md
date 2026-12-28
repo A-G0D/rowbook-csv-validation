@@ -1,3 +1,5 @@
+[Large CSV comparison and detached pin verification](LARGE.md)
+
 # Rowbook
 
 Offline tabular data quality and dataset versioning in one HTML file. No server, network, third-party code or persistence. Everything stays in the tab until you export JSON.

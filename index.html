@@ -33,6 +33,72 @@ progress{width:160px;max-width:100%}
 </style></head><body>
 <header><h1>Rowbook</h1><p class="mut">Offline CSV quality checks and hash-chained dataset versions. No network, no storage: data lives in this tab until you export it.</p></header>
 <main id="app">
+<!-- MIT License - Copyright (c) 2026 Project contributors. Insert as the first child of <main>. -->
+<details id="lv-root" open>
+<summary>Large CSV check &amp; version pin</summary>
+<style>
+#lv-root{border:1px solid #8886;border-radius:8px;padding:.5rem .75rem;margin:0 0 1rem;font:14px/1.4 system-ui,sans-serif;max-width:100%;box-sizing:border-box}
+#lv-root *{box-sizing:border-box}
+#lv-root [hidden]{display:none!important}
+#lv-root summary{font-weight:600;cursor:pointer}
+#lv-root .lv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.5rem .75rem;margin:.5rem 0}
+#lv-root .lv-f{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+#lv-root input[type=text],#lv-root textarea{width:100%;font:12px/1.4 ui-monospace,monospace;padding:.3rem}
+#lv-root .lv-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#lv-root button{font:inherit;padding:.35rem .8rem;cursor:pointer}
+#lv-root button:disabled{cursor:not-allowed}
+#lv-root :focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+#lv-root progress{flex:1 1 10rem;min-width:8rem}
+#lv-root #lv-status{margin:.5rem 0;padding:.4rem .6rem;border-left:4px solid #888;white-space:pre-wrap;overflow-wrap:anywhere}
+#lv-root #lv-status[data-state=ok]{border-color:#1b7f3b}
+#lv-root #lv-status[data-state=error],#lv-root #lv-status[data-state=fail]{border-color:#c62828}
+#lv-root #lv-status[data-state=migration]{border-color:#b26a00}
+#lv-root #lv-status[data-state=running]{border-color:#1a73e8}
+#lv-root fieldset{margin:.5rem 0;border:1px solid #8886;min-width:0}
+#lv-root .lv-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.25rem .75rem;margin:.25rem 0}
+#lv-root .lv-dl dt{font-size:12px;opacity:.8}
+#lv-root .lv-dl dd{margin:0;font-weight:600}
+#lv-root table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}
+#lv-root th,#lv-root td{border:1px solid #8886;padding:.15rem .4rem;text-align:left}
+#lv-root ul{margin:.2rem 0;padding-left:1.2rem;overflow-wrap:anywhere}
+#lv-root h4,#lv-root h5{margin:.5rem 0 .2rem}
+</style>
+<div class="lv-grid">
+ <div class="lv-f"><label for="lv-base">Baseline CSV</label><input id="lv-base" type="file" accept=".csv,text/csv"></div>
+ <div class="lv-f"><label for="lv-rev">Revision CSV</label><input id="lv-rev" type="file" accept=".csv,text/csv"></div>
+ <div class="lv-f"><label for="lv-key">Key column (revision name)</label><input id="lv-key" type="text" value="id" maxlength="256" autocomplete="off"></div>
+ <div class="lv-f"><label for="lv-num">Required numeric column (optional)</label><input id="lv-num" type="text" maxlength="256" autocomplete="off"></div>
+</div>
+<div class="lv-bar">
+ <button type="button" id="lv-run">Validate &amp; diff</button>
+ <button type="button" id="lv-apply" disabled>Re-analyze loaded files</button>
+ <button type="button" id="lv-cancel" disabled>Cancel (Esc)</button>
+ <progress id="lv-prog" max="100" value="0" aria-labelledby="lv-ptxt"></progress><span id="lv-ptxt">idle</span>
+</div>
+<p id="lv-status" role="status" aria-live="polite" data-state="idle" data-seq="0">Choose a baseline and a revision CSV.</p>
+<fieldset id="lv-mig" hidden>
+ <legend>Schema migration (explicit, one-to-one)</legend>
+ <label for="lv-map">Rename map, one per line: baselineName=&gt;revisionName (exact names)</label>
+ <textarea id="lv-map" rows="4" maxlength="8000" spellcheck="false"></textarea>
+ <label><input id="lv-confirm" type="checkbox"> I confirm this mapping is intended</label>
+ <table id="lv-audit" aria-label="Migration audit" hidden></table>
+</fieldset>
+<div id="lv-res" hidden>
+ <h4>Diff</h4><dl id="lv-sum" class="lv-dl"></dl>
+ <h4>Quality</h4><div id="lv-quality"></div>
+ <h4>Samples (bounded)</h4><div id="lv-samples"></div>
+</div>
+<fieldset>
+ <legend>Detached version pin</legend>
+ <label for="lv-expect">Expected pin (paste to verify; leave empty to issue a new pin)</label>
+ <textarea id="lv-expect" rows="4" maxlength="2000" spellcheck="false"></textarea>
+ <label for="lv-pin">Pin</label>
+ <textarea id="lv-pin" rows="6" readonly spellcheck="false"></textarea>
+ <div class="lv-bar"><button type="button" id="lv-copy" disabled>Copy pin</button><button type="button" id="lv-dlb" disabled>Download pin</button><span id="lv-note" role="status"></span></div>
+</fieldset>
+
+</details>
+
 <section aria-labelledby="h-in"><h2 id="h-in">1. Import</h2>
 <div class="row"><label for="file">CSV file (UTF-8, up to 2 MB, 20,000 rows)</label><input id="file" type="file" accept=".csv,.txt,text/csv"></div>
 <label for="paste">Or paste CSV text</label>
@@ -291,4 +357,341 @@ window.Rowbook={limits:L,sha256,parse:parseSync,validate:validateSync,infer:infe
 async run(text,cols){const p=await parseAsync(text,()=>true);if(p.errors.length)return{errors:-1,badRows:-1};return fin(await runValidate(p.rows,p.lines,cols,()=>true),p.rows.length)}};
 clearResults();setState('idle');renderVersions();
 })();
-</script></body></html>
+</script><script>
+(function(){
+'use strict';
+const LIM={bytes:16777216,rows:50000,cols:64,cells:1000000,field:8192,chunk:131072};
+const SAMPLE=20,QS=5;
+const $=id=>document.getElementById('lv-'+id);
+const root=$('root');
+if(!root||root.dataset.lvInit)return;
+root.dataset.lvInit='1';
+root.setAttribute('data-lv-limits',JSON.stringify(LIM));
+class LvErr extends Error{}
+class LvStop extends Error{}
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e;};
+const clr=n=>{n.textContent='';};
+const cut=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n)+'\u2026':s;};
+const q=s=>JSON.stringify(cut(s,60));
+// ---- incremental SHA-256 ----
+const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+const R=(x,n)=>(x>>>n)|(x<<(32-n));
+function Sha(){
+ const h=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+ const buf=new Uint8Array(64),w=new Uint32Array(64);let bl=0,len=0;
+ function blk(b,o){
+  for(let i=0;i<16;i++){const j=o+i*4;w[i]=(b[j]<<24)|(b[j+1]<<16)|(b[j+2]<<8)|b[j+3];}
+  for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=w[i-16]+(R(x,7)^R(x,18)^(x>>>3))+w[i-7]+(R(y,17)^R(y,19)^(y>>>10));}
+  let a=h[0],b1=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+  for(let i=0;i<64;i++){
+   const t1=hh+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+w[i];
+   const t2=(R(a,2)^R(a,13)^R(a,22))+((a&b1)^(a&c)^(b1&c));
+   hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b1;b1=a;a=(t1+t2)|0;
+  }
+  h[0]+=a;h[1]+=b1;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=hh;
+ }
+ return{
+  update(u){let i=0;len+=u.length;
+   if(bl){while(i<u.length&&bl<64)buf[bl++]=u[i++];if(bl===64){blk(buf,0);bl=0;}}
+   while(i+64<=u.length){blk(u,i);i+=64;}
+   while(i<u.length)buf[bl++]=u[i++];},
+  hex(){buf[bl++]=0x80;
+   if(bl>56){buf.fill(0,bl,64);blk(buf,0);bl=0;}
+   buf.fill(0,bl,56);
+   const hi=Math.floor(len*8/4294967296),lo=(len*8)>>>0;
+   for(let i=0;i<4;i++){buf[56+i]=(hi>>>(24-8*i))&255;buf[60+i]=(lo>>>(24-8*i))&255;}
+   blk(buf,0);
+   return Array.from(h,x=>x.toString(16).padStart(8,'0')).join('');}
+ };
+}
+const hashStr=s=>{const h=Sha();h.update(new TextEncoder().encode(s));return h.hex();};
+// ---- strict streaming CSV parser ----
+function Parser(label){
+ let st=0,cr=false,f='',row=[],hdr=null,rec=0,cells=0;const rows=[];
+ // st: 0 field start, 1 unquoted, 2 quoted, 3 just after closing quote
+ const fail=m=>{throw new LvErr(label+': '+m+' at record '+(rec+1));};
+ function endField(){row.push(f);f='';st=0;if(row.length>LIM.cols)fail('more than '+LIM.cols+' columns');}
+ function endRow(){
+  if(st===0&&!row.length)fail('blank line');
+  endField();const r=row;row=[];
+  if(!hdr){
+   if(new Set(r).size!==r.length)fail('duplicate header names');
+   if(r.some(n=>n===''))fail('empty header name');
+   hdr=r;
+  }else{
+   if(r.length!==hdr.length)fail('expected '+hdr.length+' fields, got '+r.length);
+   if(rows.length>=LIM.rows)fail('more than '+LIM.rows+' data rows');
+   cells+=r.length;if(cells>LIM.cells)fail('more than '+LIM.cells+' cells');
+   rows.push(r);
+  }
+  rec++;
+ }
+ return{
+  feed(s){
+   for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(cr){if(c!=='\n')fail('bare CR');cr=false;endRow();continue;}
+    if(st===2){if(c==='"')st=3;else{f+=c;if(f.length>LIM.field)fail('field longer than '+LIM.field);}continue;}
+    if(st===3&&c==='"'){f+='"';st=2;continue;}
+    if(c===','){endField();continue;}
+    if(c==='\n'){endRow();continue;}
+    if(c==='\r'){cr=true;continue;}
+    if(c==='"'){if(st===0){st=2;continue;}fail('unexpected quote');}
+    if(st===3)fail('data after closing quote');
+    st=1;f+=c;if(f.length>LIM.field)fail('field longer than '+LIM.field);
+   }
+  },
+  end(){
+   if(cr)fail('bare CR at end');
+   if(st===2)fail('unterminated quoted field');
+   if(st!==0||row.length)endRow();
+   if(!hdr)fail('no header');
+   return{hdr,rows};
+  }
+ };
+}
+// ---- operation control ----
+let cur=null,seq=0,loaded=null,lastPin='';
+const live=op=>{if(op!==cur||op.dead)throw new LvStop();};
+const yieldUi=()=>new Promise(r=>setTimeout(r,0));
+function setStatus(state,msg){const s=$('status');s.dataset.state=state;s.textContent=msg;}
+function prog(v,t){$('prog').setAttribute('value',String(Math.round(v)));$('ptxt').textContent=t;}
+function busy(on){
+ $('run').disabled=on;$('apply').disabled=on||!loaded;$('cancel').disabled=!on;
+ root.setAttribute('aria-busy',on?'true':'false');
+ if(on)$('cancel').focus();
+ else if(document.activeElement===$('cancel')||document.activeElement===document.body)$('run').focus();
+}
+function clearOut(){
+ $('res').hidden=true;clr($('sum'));clr($('quality'));clr($('samples'));
+ $('audit').hidden=true;clr($('audit'));
+ $('pin').value='';$('copy').disabled=true;$('dlb').disabled=true;$('note').textContent='';
+ $('status').dataset.lvPin='';
+}
+function newOp(){
+ if(cur)cur.dead=true;
+ cur={dead:false};$('status').dataset.seq=String(++seq);
+ clearOut();prog(0,'starting');setStatus('running','Starting\u2026');busy(true);return cur;
+}
+function endOp(op){if(op===cur){cur=null;busy(false);}}
+function cancel(){
+ if(!cur)return;
+ cur.dead=true;cur=null;clearOut();prog(0,'cancelled');
+ setStatus('cancelled','Cancelled. No partial results kept.');busy(false);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur){e.preventDefault();cancel();}});
+$('cancel').addEventListener('click',cancel);
+for(const id of['base','rev'])$(id).addEventListener('change',()=>{
+ if(cur){cur.dead=true;cur=null;}
+ loaded=null;clearOut();$('mig').hidden=true;$('map').value='';$('confirm').checked=false;
+ prog(0,'idle');setStatus('idle','Files changed. Press Validate & diff.');busy(false);
+});
+// ---- loading ----
+async function loadCsv(file,op,label,p0,span){
+ if(file.size===0)throw new LvErr(label+': file is empty');
+ if(file.size>LIM.bytes)throw new LvErr(label+': '+file.size+' bytes exceeds limit '+LIM.bytes);
+ const dec=new TextDecoder('utf-8',{fatal:true}),h=Sha(),P=Parser(label);
+ for(let off=0;off<file.size;off+=LIM.chunk){
+  const end=Math.min(off+LIM.chunk,file.size);
+  const u=new Uint8Array(await file.slice(off,end).arrayBuffer());
+  live(op);h.update(u);
+  let t;try{t=dec.decode(u,{stream:true});}catch(_){throw new LvErr(label+': invalid UTF-8 in bytes '+off+'-'+end);}
+  P.feed(t);
+  prog(p0+span*end/file.size,label+' '+Math.floor(100*end/file.size)+'%');
+  await yieldUi();live(op);
+ }
+ let t;try{t=dec.decode();}catch(_){throw new LvErr(label+': file ends inside a UTF-8 sequence');}
+ P.feed(t);const o=P.end();
+ return{size:file.size,sha:h.hex(),hdr:o.hdr,rows:o.rows};
+}
+// ---- migration ----
+function lvMig(bh,rh,text,conf){
+ const errs=[],map=new Map(),tg=new Set(),rset=new Set(rh),bset=new Set(bh);
+ const lines=text.split('\n').map(s=>s.replace(/\r$/,'')).filter(s=>s.trim()!=='');
+ if(lines.length>LIM.cols)errs.push('too many mapping lines (max '+LIM.cols+')');
+ else lines.forEach((ln,i)=>{
+  const p=ln.split('=>');
+  if(p.length!==2||!p[0]||!p[1]){errs.push('line '+(i+1)+': expected old=>new');return;}
+  const a=p[0],b=p[1];
+  if(!bset.has(a))errs.push('unknown baseline column '+q(a));
+  if(!rset.has(b))errs.push('unknown revision column '+q(b));
+  if(map.has(a))errs.push('baseline column '+q(a)+' mapped twice');
+  if(tg.has(b))errs.push('target collision on '+q(b));
+  map.set(a,b);tg.add(b);
+ });
+ const eff=bh.map(n=>map.has(n)?map.get(n):n),seen=new Set();
+ for(const n of eff){if(seen.has(n))errs.push('collision: '+q(n)+' is produced by more than one baseline column');seen.add(n);}
+ for(const n of eff)if(!rset.has(n))errs.push('incomplete: baseline column '+q(n)+' has no revision counterpart');
+ for(const n of rh)if(!seen.has(n))errs.push('incomplete: revision column '+q(n)+' has no baseline source');
+ const sameSet=bh.length===rh.length&&bh.every(n=>rset.has(n));
+ const used=lines.length>0||!sameSet;
+ if(used&&!errs.length&&!conf)errs.push('confirm the migration (checkbox) before it is applied');
+ const pos=new Map(eff.map((n,i)=>[n,i]));
+ const audit=used?bh.map((n,i)=>[n,eff[i],map.has(n)?'renamed':(rset.has(n)?'same name':'no revision column')]).concat(rh.filter(n=>!seen.has(n)).map(n=>['(none)',n,'no baseline source'])):[];
+ return{errors:errs,bmap:rh.map(n=>pos.get(n)),pairs:[...map].sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0),audit};
+}
+function renderAudit(a){
+ const t=$('audit');clr(t);t.hidden=!a.length;if(!a.length)return;
+ const hr=el('tr');for(const x of['Baseline (original)','Revision (mapped)','Note'])hr.append(el('th',x));
+ t.append(hr);
+ for(const r of a.slice(0,2*LIM.cols)){const tr=el('tr');for(const x of r)tr.append(el('td',cut(x,60)));t.append(tr);}
+}
+// ---- quality ----
+const NUM=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+const sameRow=(x,y)=>x.length===y.length&&x.every((v,i)=>v===y[i]);
+async function quality(inp,ki,ni,op,p0,span){
+ const idx=new Map(),g={},rows=inp.rows;
+ const add=(n,s)=>{const o=g[n]||(g[n]={n:0,s:[]});o.n++;if(o.s.length<QS)o.s.push(s);};
+ for(let i=0;i<rows.length;i++){
+  const rw=rows[i],k=rw[ki];
+  if(k==='')add('empty-key','record '+(i+2));
+  else{const a=idx.get(k);if(a)a.push(i);else idx.set(k,[i]);}
+  if(ni>=0&&!(NUM.test(rw[ni])&&Number.isFinite(+rw[ni])))add('numeric-invalid','record '+(i+2)+' '+q(rw[ni]));
+  if((i&4095)===4095){live(op);prog(p0+span*i/rows.length,'checking quality');await yieldUi();live(op);}
+ }
+ for(const[k,a]of idx)if(a.length>1){
+  const ex=a.every(i=>sameRow(rows[i],rows[a[0]]));
+  add(ex?'dup-key-exact':'dup-key-conflict',q(k)+' x'+a.length);
+ }
+ return{idx,g,blocking:((g['empty-key']||{}).n||0)+((g['numeric-invalid']||{}).n||0)};
+}
+// ---- diff ----
+async function diff(b,r,bmap,qb,qr,op){
+ const c={identical:0,changed:0,added:0,removed:0,'dup-identical':0,ambiguous:0,'field-changes':0};
+ const S={changed:[],added:[],removed:[],ambiguous:[]};
+ const push=(a,s)=>{if(a.length<SAMPLE)a.push(s);};
+ const H=r.hdr,nC=H.length;
+ const mapRow=br=>{const o=new Array(nC);for(let j=0;j<nC;j++)o[j]=br[bmap[j]];return o;};
+ let n=0;
+ for(const[k,bi]of qb.idx){
+  const ri=qr.idx.get(k);
+  if(!ri){c.removed+=bi.length;push(S.removed,q(k)+(bi.length>1?' x'+bi.length:''));}
+  else if(bi.length===1&&ri.length===1){
+   const x=mapRow(b.rows[bi[0]]),y=r.rows[ri[0]];let ch=0;
+   for(let j=0;j<nC;j++)if(x[j]!==y[j]){ch++;c['field-changes']++;push(S.changed,q(k)+' | '+cut(H[j],40)+': '+q(x[j])+' -> '+q(y[j]));}
+   if(ch)c.changed++;else c.identical++;
+  }else{
+   const sa=bi.map(i=>JSON.stringify(mapRow(b.rows[i]))).sort(),sb=ri.map(i=>JSON.stringify(r.rows[i])).sort();
+   if(sa.length===sb.length&&sa.every((v,i)=>v===sb[i]))c['dup-identical']++;
+   else{c.ambiguous++;push(S.ambiguous,q(k)+' baseline x'+bi.length+', revision x'+ri.length+' (not paired)');}
+  }
+  if((++n&2047)===0){live(op);prog(90+4*Math.min(1,n/qb.idx.size),'diffing');await yieldUi();live(op);}
+ }
+ for(const[k,ri]of qr.idx)if(!qb.idx.has(k)){c.added+=ri.length;push(S.added,q(k)+(ri.length>1?' x'+ri.length:''));}
+ return{c,S};
+}
+// ---- pin ----
+function mkPin(b,r,m,key,num){
+ const contract=JSON.stringify({v:1,columns:r.hdr,key:key,numeric:num||null,limits:{bytes:LIM.bytes,rows:LIM.rows,cols:LIM.cols,cells:LIM.cells,field:LIM.field}});
+ const cs=hashStr(contract),ms=hashStr(JSON.stringify({base:b.hdr,pairs:m.pairs}));
+ const ls=hashStr(['lvlineage1',b.sha,r.sha,cs,ms].join('\n'));
+ const f=[['rev-sha256',r.sha],['rev-bytes',r.size],['rev-rows',r.rows.length],['base-sha256',b.sha],['base-bytes',b.size],['base-rows',b.rows.length],['contract-sha256',cs],['migration-sha256',ms],['lineage-sha256',ls]];
+ const body='LVPIN1\n'+f.map(x=>x[0]+': '+x[1]).join('\n')+'\n';
+ return{f,text:body+'pin-sha256: '+hashStr(body)+'\n'};
+}
+function verifyPin(exp,pin){
+ const L=exp.replace(/\r\n/g,'\n').trim().split('\n');
+ const names=pin.f.map(x=>x[0]).concat('pin-sha256');
+ if(L[0]!=='LVPIN1'||L.length!==names.length+1)return{bad:'expected pin is malformed (header or line count)'};
+ const got={};
+ for(let i=0;i<names.length;i++){
+  if(!L[i+1].startsWith(names[i]+': '))return{bad:'expected pin is malformed (field '+(i+1)+')'};
+  got[names[i]]=L[i+1].slice(names[i].length+2);
+ }
+ if(got['pin-sha256']!==hashStr(L.slice(0,-1).join('\n')+'\n'))return{bad:'expected pin fails its own checksum (altered or corrupt)'};
+ return{mism:pin.f.filter(x=>got[x[0]]!==String(x[1])).map(x=>x[0])};
+}
+function showPin(text,kind){
+ $('pin').value=text;$('copy').disabled=false;$('dlb').disabled=false;$('status').dataset.lvPin=kind;
+}
+$('copy').addEventListener('click',async()=>{
+ const t=$('pin').value;
+ try{await navigator.clipboard.writeText(t);$('note').textContent='Copied.';}
+ catch(_){$('pin').focus();$('pin').select();$('note').textContent='Clipboard unavailable: text selected, press Ctrl+C.';}
+});
+$('dlb').addEventListener('click',()=>{
+ const u=URL.createObjectURL(new Blob([$('pin').value],{type:'text/plain'}));
+ const a=document.createElement('a');a.href=u;a.download='version.lvpin';a.click();
+ setTimeout(()=>URL.revokeObjectURL(u),1000);
+});
+// ---- render ----
+function render(b,r,qb,qr,d){
+ const sum=$('sum');
+ const lab=[['base-rows','Baseline rows',b.rows.length],['rev-rows','Revision rows',r.rows.length],['identical','Identical rows'],['changed','Changed rows'],['field-changes','Field changes'],['added','Added rows'],['removed','Removed rows'],['dup-identical','Duplicate-key groups, identical'],['ambiguous','Ambiguous keys (not paired)']];
+ for(const[k,t,v]of lab){const dd=el('dd',v!==undefined?v:d.c[k]);dd.setAttribute('data-lv-k',k);sum.append(el('dt',t),dd);}
+ const ql=$('quality');let any=false;const ul=el('ul');
+ for(const[nm,qq]of[['baseline',qb],['revision',qr]])for(const k of Object.keys(qq.g)){
+  any=true;ul.append(el('li',nm+' \u00b7 '+k+' \u00b7 '+qq.g[k].n+' \u00b7 e.g. '+qq.g[k].s.join('; ')));
+ }
+ ql.append(any?ul:el('p','No findings.'));
+ const sp=$('samples');
+ for(const k of Object.keys(d.S)){
+  if(!d.S[k].length)continue;
+  const u=el('ul');for(const s of d.S[k])u.append(el('li',s));
+  sp.append(el('h5',k+' (first '+d.S[k].length+')'),u);
+ }
+ $('res').hidden=false;
+}
+// ---- analysis ----
+async function analyze(op){
+ const b=loaded.b,r=loaded.r,key=$('key').value,num=$('num').value;
+ prog(70,'checking schema');
+ if(!key)throw new LvErr('Key column name is required.');
+ const kr=r.hdr.indexOf(key);if(kr<0)throw new LvErr('Key column '+q(key)+' not found in revision header.');
+ let nr=-1;if(num){nr=r.hdr.indexOf(num);if(nr<0)throw new LvErr('Numeric column '+q(num)+' not found in revision header.');}
+ const m=lvMig(b.hdr,r.hdr,$('map').value,$('confirm').checked);
+ renderAudit(m.audit);
+ if(m.errors.length){
+  $('mig').hidden=false;prog(70,'waiting for migration');
+  setStatus('migration','Schema migration needed or invalid:\n- '+m.errors.slice(0,10).join('\n- '));return;
+ }
+ const qb=await quality(b,m.bmap[kr],nr<0?-1:m.bmap[nr],op,70,10);
+ const qr=await quality(r,kr,nr,op,80,10);
+ const d=await diff(b,r,m.bmap,qb,qr,op);
+ live(op);render(b,r,qb,qr,d);
+ const blocking=qb.blocking+qr.blocking;
+ if(blocking){prog(100,'done');setStatus('fail','Quality gate failed: '+blocking+' blocking finding(s) (empty keys / invalid numerics). Diff shown; no pin issued.');return;}
+ const pin=mkPin(b,r,m,key,num),exp=$('expect').value.trim();
+ prog(100,'done');
+ if(exp){
+  const v=verifyPin(exp,pin);
+  if(v.bad){$('status').dataset.lvPin='malformed';setStatus('fail','Verification FAILED: '+v.bad+'. No pin shown.');return;}
+  if(v.mism.length){$('status').dataset.lvPin='mismatch';setStatus('fail','Verification FAILED: mismatch in '+v.mism.join(', ')+'. No pin shown.');return;}
+  showPin(pin.text,'verified');lastPin=pin.text;setStatus('ok','Verified: files match the expected pin.');return;
+ }
+ const note=lastPin&&lastPin!==pin.text?'\nNote: differs from the previous pin shown in this session (not replaced silently; the old one was cleared at run start).':'';
+ showPin(pin.text,'issued');lastPin=pin.text;
+ setStatus('ok','Pin issued (unauthenticated; store it out-of-band).'+note);
+}
+function onErr(e,op){
+ if(e instanceof LvStop||op!==cur)return;
+ prog(0,'failed');
+ setStatus('error',e instanceof LvErr?e.message:'Unexpected error: '+(e&&e.name||'unknown'));
+}
+async function start(){
+ const fb=$('base').files[0],fr=$('rev').files[0];
+ if(!fb||!fr){setStatus('error','Choose both a baseline and a revision CSV.');return;}
+ loaded=null;$('mig').hidden=true;
+ const op=newOp();
+ try{
+  setStatus('running','Reading baseline\u2026');
+  const b=await loadCsv(fb,op,'baseline',0,35);
+  setStatus('running','Reading revision\u2026');
+  const r=await loadCsv(fr,op,'revision',35,35);
+  live(op);loaded={b,r};
+  setStatus('running','Analyzing\u2026');
+  await analyze(op);
+ }catch(e){onErr(e,op);}
+ finally{endOp(op);}
+}
+async function applyMig(){
+ if(!loaded)return;
+ const op=newOp();
+ try{await analyze(op);}catch(e){onErr(e,op);}
+ finally{endOp(op);}
+}
+$('run').addEventListener('click',start);
+$('apply').addEventListener('click',applyMig);
+})();
+</script>
+</body></html>
