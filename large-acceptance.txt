@@ -1,0 +1,65 @@
+PASS panel interface ids present exactly once
+PASS limits exposed and rows<=50000
+PASS multiline/quoted/CRLF/Unicode run ok
+PASS multiline: diff matches csv+Counter oracle
+PASS utf8-boundary run ok (len>chunk=True)
+PASS utf8-boundary: diff matches csv+Counter oracle
+PASS utf8-boundary: exactly one changed row
+PASS split-quote-pair run ok (len>chunk=True)
+PASS split-quote-pair: diff matches csv+Counter oracle
+PASS split-quote-pair: exactly one changed row
+PASS sample text shows emoji key
+PASS reject width
+PASS reject bad quote
+PASS reject unterminated quote
+PASS reject duplicate header
+PASS reject invalid utf8
+PASS reject truncated utf8
+PASS reject data after quote
+PASS reject field too long
+PASS reject too many columns
+PASS reject bare CR
+PASS reject empty file
+PASS reject malformed baseline
+PASS progress mid-run (Escape) 0<9<100 and running
+PASS cancel button enabled while running
+PASS cancelled via Escape
+PASS stale work discarded after Escape
+PASS progress mid-run (button) 0<9<100 and running
+PASS cancel button enabled while running
+PASS cancelled via button
+PASS stale work discarded after button
+PASS retry after cancel succeeds
+PASS retry: diff matches csv+Counter oracle
+PASS duplicate keys run ok
+PASS duplicates: diff matches csv+Counter oracle
+PASS quality groups exact vs conflicting dup keys
+PASS ambiguous key not paired
+PASS invalid numeric blocks pin
+PASS empty key blocks pin
+PASS differing schema requires migration
+PASS unsafe migration rejected: unknown target
+PASS unsafe migration rejected: collision
+PASS unsafe migration rejected: incomplete (empty map)
+PASS unsafe migration rejected: unconfirmed
+PASS unsafe migration rejected: malformed line
+PASS good migration ok
+PASS migration: diff matches csv+Counter oracle
+PASS audit shows original and mapped
+PASS pin rev/base hashes match hashlib
+PASS pin sizes/rows
+PASS pin self checksum
+PASS contract + migration hashes recomputed
+PASS lineage hash recomputed
+PASS re-import verifies good pin
+PASS tampered pin (stale checksum) fails closed
+PASS re-sealed tampered pin fails closed
+PASS modified file vs good pin fails closed
+PASS truncated pin fails closed
+PASS benchmark run ok (rows 50000/49900)
+PASS benchmark: diff matches csv+Counter oracle
+PASS benchmark pin hashes match hashlib
+INFO bench: bytes base=839725 rev=839120, end-to-end (file input->validation->diff->pin) 0.27s; JSHeapUsedSize (CDP Performance.getMetrics, JS-heap proxy, not RSS): baseline=47.3MB sampled-peak(~10ms polls, lower bound)=58.9MB after=60.8MB
+PASS no console/CSP/page errors
+PASS no external requests attempted
+RESULT: 63/63 passed
