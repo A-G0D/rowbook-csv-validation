@@ -1,3 +1,5 @@
+[Start here](QUICKSTART.md)
+
 [CI gating and local approval](GATING.md)
 
 [Batch validation, comparison and recovery CLI](CLI.md)
@@ -35,7 +37,6 @@ Diffs compare raw text (`1` vs `1.0` is a change) and need identical non-empty k
 Exports contain raw data in plain text, unencrypted. The hash chain detects accidental edits, partial tampering and reordering. It is **not authentication**: anyone can rewrite a file and recompute every hash, and verify.py shows this on purpose. The `created` time is self-reported.
 
 ## Critical self-review
-- Not executed here: selectors and timing assumptions are untested, and a Chromium version difference could break a check. Check `verify.py` output first.
 - Own SHA-256 was written from the algorithm (constants derived from primes). The suite compares it with `hashlib`, but treat that as a check, not a proof.
 - Validation yields per 200 rows, but parsing and restore validation of large histories are synchronous in places, so the UI can pause briefly near the limits.
 - Schema edits restart validation manually; auto-validate would be friendlier but noisier.

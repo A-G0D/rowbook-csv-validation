@@ -1,0 +1,17 @@
+{
+  "schema": "cigate.contract",
+  "version": 1,
+  "columns": ["sku", "bin", "qty", "price"],
+  "key": ["sku"],
+  "numeric": ["qty"],
+  "thresholds": {
+    "added": {"max": 0, "severity": "warning"},
+    "removed": {"max": 0, "severity": "error"},
+    "changed": {"max": 0, "severity": "warning"},
+    "ambiguous": {"max": 0, "severity": "error"},
+    "empty-key": {"max": 0, "severity": "error"},
+    "numeric-invalid": {"max": 0, "severity": "error"},
+    "dup-key-exact": {"max": 0, "severity": "error"},
+    "dup-key-conflict": {"max": 0, "severity": "error"}
+  }
+}

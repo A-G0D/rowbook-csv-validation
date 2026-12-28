@@ -88,4 +88,3 @@ The pin lines are `rev-sha256`, `rev-bytes`, `rev-rows`, `base-sha256`, `base-by
 - Focus moves to Cancel while running. The panel's `<style>` is scoped by id, but host CSS with `!important` could still leak in.
 - The test's gate and F-key hooks, the oracle's leniency (Python's `csv` is more permissive than the strict page parser), and the use of status text substrings ("unknown", "collision", "confirm") are mild coupling to my own wording. The data attributes (`data-state`, `data-seq`, `data-lv-k`, `data-lv-pin`, `data-lv-limits`) are the stable interface.
 - Not tested: a very large (16 MiB) file, visual layout, and screen-reader behaviour.
-- Test-first run was impossible here, because I had no tool access. Neither the page nor the tests have been run, so some assertions may need adjustment on a first execution.

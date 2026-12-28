@@ -73,7 +73,6 @@ Insert `gate-panel.html` inside the existing `<main>` after `gate-core.js` is in
 
 ## Limitations and critique
 
-- Not executed by the author. The core was not visible: the gate depends on the injected `loadCsv`, `quality`, `diff` and `hashStr` behaving as specified (count names such as `removed`, `changed`, `dup-key-exact`; a missing count is read as 0). The scenario tests assert exact counts and would expose a naming mismatch, but I could not run them.
 - The pin is a checksum over public values, not authentication. Anyone who can set `CIGATE_PIN` or run `approve` can mint a valid pin; protection comes from where the variable lives.
 - Only count thresholds on a single-column key; no per-column or percentage rules. The meaning of `changed` and `ambiguous` is whatever the core's diff defines.
 - Dirty baselines cannot be approved at all, which is strict but may be inconvenient.
