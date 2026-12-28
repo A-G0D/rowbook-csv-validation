@@ -1,3 +1,5 @@
+[Batch validation, comparison and recovery CLI](CLI.md)
+
 [Large CSV comparison and detached pin verification](LARGE.md)
 
 # Rowbook
