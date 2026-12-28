@@ -1,0 +1,17 @@
+PASS prereq: node v22.23.3; engine template substituted [0.02s]
+PASS usage: usage errors exit 2, --version exit 0 [0.14s]
+PASS deterministic_and_private: identical bytes (2742 B) across runs; no raw cells/samples by default; validate self-compare ok [0.16s]
+PASS idempotent_and_conflict: same retry -> identical (rc0); different content/foreign file -> conflict (rc5), originals untouched [0.12s]
+PASS concurrent_writers: barrier-synchronised writers at the link step: exactly one winner each time, loser identical/conflict, no leftovers [0.16s]
+PASS interruption_recovery: kill before link -> roll-forward byte-identical; kill after link -> redundant temp removed; partial discarded; decoys/live/conflict untouched [0.35s]
+PASS corruption_and_verify_pin: valid report verifies; 5 corruption variants rejected with rc 6; wrong pin rc 1 [0.37s]
+PASS refusals: symlink/FIFO(returned in 0.02s)/dir/missing/oversize(16 MiB+1 sparse)/--max-bytes refused rc3; symlink-out rc5; bad header names rc1 [0.33s]
+PASS malformed: empty and unterminated-quote files refused (rc 1), no report written [0.05s]
+PASS content_cases: duplicate keys are non-blocking; multiline/quoted/unicode/CRLF inputs load; changes visible [0.11s]
+PASS blocking_quality: blocking quality refused for: empty_key, non_numeric (others, if any, are non-blocking in the core) [0.05s]
+PASS migration: rename+migration bmap [0,1,2]; permuted revision bmap [2,0,1]; nonexistent-column migration refused [0.13s]
+PASS batch: batch: rc 8 on partial failure, idempotent rerun, byte-equal to single runs, strict manifest (rc 2) [0.19s]
+PASS browser_parity: seeds-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected | seeds-no-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected | seeds-self: summary equal (7 counters), pin accepted, corrupted pin rejected | synthetic-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected | synthetic-no-numeric: summary equal (7 counters), pin accepted, corrupted pin rejected [1.05s]
+PASS benchmark: 50000 base rows / 49950 rev rows, single worker, 3 trials; median pipeline 0.13s, min 0.13s, max 0.14s; trial 1: pipeline 0.13s (compare 0.11s, inspect 0.03s), peak child RSS 120 MiB; trial 2: pipeline 0.14s (compare 0.11s, inspect 0.03s), peak child RSS 121 MiB; trial 3: pipeline 0.13s (compare 0.11s, inspect 0.03s), peak child RSS 120 MiB; reports byte-identical across trials [0.42s]
+
+15/15 passed
