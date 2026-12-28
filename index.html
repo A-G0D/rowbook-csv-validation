@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Rowbook</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#1d2330;--mut:#5b6475;--card:#fff;--bd:#d5d9e2;--acc:#1f5fbf;--btn:#1f5fbf;--bad:#b3261e;--ok:#1b7a3d;--warn:#8a5a00;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--fg:#e6e9ef;--mut:#a0a8b8;--card:#1c2029;--bd:#343a48;--acc:#7fb0ff;--btn:#2f6bcc;--bad:#ff8a80;--ok:#6fd39a;--warn:#f2c46b}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+header,main{max-width:1100px;margin:0 auto;padding:0 14px}
+h1{font-size:1.5rem;margin:16px 0 2px}h2{font-size:1.05rem;margin:0 0 8px}h3{font-size:.95rem;margin:10px 0 4px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+label{font-weight:600}
+textarea{width:100%;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:6px}
+button,select,input[type=text]{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;min-height:36px}
+button{background:var(--btn);color:#fff;border-color:var(--btn);cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=text]{width:5.5em}#label{width:14em;max-width:100%}
+input[type=checkbox]{width:20px;height:20px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.t{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{border-bottom:1px solid var(--bd);padding:4px 8px;text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{position:sticky;top:0;background:var(--card)}
+.scroll{overflow:auto;max-width:100%;max-height:340px;border:1px solid var(--bd);border-radius:6px;margin:6px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mut{color:var(--mut)}.mono,code{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+[data-kind=err]{color:var(--bad)}[data-kind=ok]{color:var(--ok)}[data-kind=warn]{color:var(--warn)}
+.warn{border-left:4px solid var(--warn);padding:4px 8px;background:var(--bg)}
+ol{padding-left:20px}li{margin:4px 0;overflow-wrap:anywhere}
+progress{width:160px;max-width:100%}
+@media(max-width:600px){body{font-size:14px}section{padding:8px}input[type=file]{max-width:100%}}
+</style></head><body>
+<header><h1>Rowbook</h1><p class="mut">Offline CSV quality checks and hash-chained dataset versions. No network, no storage: data lives in this tab until you export it.</p></header>
+<main id="app">
+<section aria-labelledby="h-in"><h2 id="h-in">1. Import</h2>
+<div class="row"><label for="file">CSV file (UTF-8, up to 2 MB, 20,000 rows)</label><input id="file" type="file" accept=".csv,.txt,text/csv"></div>
+<label for="paste">Or paste CSV text</label>
+<textarea id="paste" rows="5" spellcheck="false" aria-keyshortcuts="Control+Enter"></textarea>
+<div class="row"><button id="parse" aria-keyshortcuts="Control+Enter">Parse text</button><span class="mut">Ctrl+Enter in the box does the same.</span></div>
+<p id="status" role="status" aria-live="polite" data-kind="info">Load a CSV file or paste text to begin.</p>
+</section>
+<section aria-labelledby="h-sc"><h2 id="h-sc">2. Schema contract</h2>
+<div class="scroll"><table class="t" id="schema"><caption class="sr">Editable column contract</caption><thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">Unique</th><th scope="col">Key</th><th scope="col">Group</th></tr></thead><tbody></tbody></table></div>
+<p class="mut">Empty or whitespace-only cells are null. Key columns together form the primary key (required, jointly unique). Min/Max apply to integer/number. The Group column splits the quality report.</p>
+<div class="row"><button id="validate" disabled aria-keyshortcuts="Enter">Validate</button><button id="cancel" disabled>Cancel</button><progress id="prog" max="1" value="0" aria-label="Progress"></progress></div>
+</section>
+<section aria-labelledby="h-q"><h2 id="h-q">3. Quality</h2>
+<p id="summary" data-state="idle">No data yet.</p>
+<h3>Issues by kind and column</h3>
+<div class="scroll"><table class="t" id="issues"><caption class="sr">Grouped issues</caption><thead><tr><th scope="col">Issue</th><th scope="col">Column</th><th scope="col">Count</th><th scope="col">First sources</th></tr></thead><tbody></tbody></table></div>
+<div id="groupbox" hidden><h3 id="grouphead">By group</h3>
+<div class="scroll"><table class="t" id="groups"><caption class="sr">Quality by group</caption><thead><tr><th scope="col">Group value</th><th scope="col">Rows</th><th scope="col">Rows with errors</th><th scope="col">Errors</th></tr></thead><tbody></tbody></table></div></div>
+<h3 id="reh">Row errors</h3>
+<div class="scroll"><table class="t" id="rowerrs"><caption class="sr">Row errors</caption><thead><tr><th scope="col">Row</th><th scope="col">Line</th><th scope="col">Column</th><th scope="col">Problem</th><th scope="col">Value</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section aria-labelledby="h-v"><h2 id="h-v">4. Versions</h2>
+<div class="row"><label for="label">Label</label><input id="label" type="text" maxlength="100"><button id="snap" disabled>Snapshot valid data</button></div>
+<ol id="versions" aria-label="Versions"></ol>
+<div id="inspect" aria-live="polite"></div>
+<div class="row"><label for="from">Compare</label><select id="from"></select><label for="to">to</label><select id="to"></select><button id="diff" disabled>Compare</button></div>
+<p id="diffsum" role="status" aria-live="polite"></p>
+<div class="scroll"><table class="t" id="difftbl"><caption class="sr">Differences by primary key</caption><thead><tr><th scope="col">Change</th><th scope="col">Key</th><th scope="col">Fields (old → new)</th></tr></thead><tbody></tbody></table></div>
+<p class="warn">Exported files contain your raw data in plain text, unencrypted and unsigned. The hash chain only detects accidental or partial edits: anyone can rewrite a file and recompute every hash, so it does not authenticate who made it.</p>
+<div class="row"><button id="export" disabled>Export history (JSON)</button><button id="restoreBtn">Restore from JSON (replaces history)</button><input id="restore" type="file" accept=".json,application/json" hidden aria-label="History JSON file"></div>
+</section>
+</main>
+<script>
+(()=>{'use strict';
+const L={bytes:2e6,rows:20000,cols:64,field:10000,name:100,versions:20,hist:8e6,json:9e6,batch:200,samples:5,listed:200,groups:100,diff:200,fdiff:20,perr:20,label:100};
+const $=id=>document.getElementById(id);
+const E=(t,a,...k)=>{const e=document.createElement(t);for(const x in a||{})x==='t'?e.textContent=a[x]:e.setAttribute(x,a[x]);for(const c of k)e.append(c);return e};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const NUM=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/,INT=/^[+-]?\d+$/;
+const chk=(t,v)=>t==='integer'?INT.test(v)&&Number.isSafeInteger(+v):t==='number'?NUM.test(v)&&Number.isFinite(+v):true;
+const CODES={ragged:'Ragged row',type:'Invalid type',required:'Missing required value',range:'Out of range',unique:'Duplicate in unique column',duplicate_key:'Duplicate primary key',parse:'Malformed input'};
+
+/* SHA-256 (sync, no crypto.subtle dependency) */
+const P=[];for(let n=2;P.length<64;n++)if(P.every(p=>n%p))P.push(n);
+const K=P.map(p=>Math.floor((Math.cbrt(p)%1)*2**32)>>>0),H0=P.slice(0,8).map(p=>Math.floor((Math.sqrt(p)%1)*2**32)>>>0);
+function sha256(s){const m=new TextEncoder().encode(s),n=m.length,len=((n+9+63)>>6)<<6,b=new Uint8Array(len);b.set(m);b[n]=128;
+const dv=new DataView(b.buffer);dv.setUint32(len-4,(n*8)>>>0);dv.setUint32(len-8,Math.floor(n*8/2**32));
+const h=Uint32Array.from(H0),w=new Uint32Array(64),R=(x,k)=>(x>>>k)|(x<<(32-k));
+for(let o=0;o<len;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+4*i);
+for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(R(a,7)^R(a,18)^(a>>>3))+w[i-7]+(R(c,17)^R(c,19)^(c>>>10)))|0}
+let[a,b2,c,d,e,f,g,hh]=h;
+for(let i=0;i<64;i++){const t1=(hh+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b2)^(a&c)^(b2&c)))|0;hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}
+[a,b2,c,d,e,f,g,hh].forEach((x,i)=>{h[i]+=x})}
+return[...h].map(x=>x.toString(16).padStart(8,'0')).join('')}
+const hashOf=v=>sha256(JSON.stringify([v.parent,v.label,v.created,v.columns.map(c=>[c.name,c.type,c.required,c.min,c.max,c.unique,c.key,c.group]),v.rows]));
+
+/* Strict incremental CSV parser */
+const newParse=t=>({t,i:0,f:'',row:[],rows:[],lines:[],fs:true,q:false,aq:false,line:1,rl:1,ql:0,errs:[],stop:false});
+const pErr=(s,m)=>{if(s.errs.length<L.perr)s.errs.push({line:s.line,msg:m})};
+const endF=s=>{s.row.push(s.f);s.f='';s.fs=true;s.aq=false;if(s.row.length>L.cols){pErr(s,'more than '+L.cols+' fields in a record');s.stop=true}};
+const endR=s=>{endF(s);s.rows.push(s.row);s.lines.push(s.rl);s.row=[];if(s.rows.length>L.rows+1){pErr(s,'more than '+L.rows+' data rows');s.stop=true}};
+function parseStep(s,end){const t=s.t;end=Math.min(end,t.length);
+for(;s.i<end&&!s.stop;s.i++){const c=t[s.i];
+if(s.q){if(c==='"'){if(t[s.i+1]==='"'){s.f+='"';s.i++}else{s.q=false;s.aq=true}}else{s.f+=c;if(c==='\n')s.line++}}
+else if(c===',')endF(s);
+else if(c==='\n'){endR(s);s.line++;s.rl=s.line}
+else if(c==='\r'){if(t[s.i+1]==='\n'){s.i++;endR(s);s.line++;s.rl=s.line}else pErr(s,'bare CR outside quotes')}
+else if(c==='"'){if(s.fs&&!s.aq){s.q=true;s.fs=false;s.ql=s.line}else pErr(s,s.aq?'quote after closing quote':'quote inside unquoted field')}
+else if(s.aq)pErr(s,'text after closing quote');
+else{s.f+=c;s.fs=false}
+if(s.f.length>L.field){pErr(s,'field longer than '+L.field+' characters');s.stop=true}}}
+function parseEnd(s){if(s.q)pErr(s,'unterminated quoted field opened on line '+s.ql);else if(!s.stop&&(s.row.length||s.f!==''||s.aq||!s.fs))endR(s)}
+function finishParse(s){const errors=s.errs.slice();let header=[];
+if(!s.rows.length)errors.push({line:1,msg:'empty input'});
+else{header=s.rows[0];const seen=new Set();header.forEach(h=>{if(h===''||h.length>L.name)errors.push({line:1,msg:'header name empty or longer than '+L.name});else if(seen.has(h))errors.push({line:1,msg:'duplicate header "'+h.slice(0,40)+'"'});seen.add(h)})}
+return{header,rows:s.rows.slice(1),lines:s.lines.slice(1),errors:errors.slice(0,L.perr)}}
+function parseSync(text){const s=newParse(text.replace(/^\uFEFF/,''));parseStep(s,Infinity);parseEnd(s);return finishParse(s)}
+async function parseAsync(text,live,prog){const s=newParse(text);while(s.i<text.length&&!s.stop){parseStep(s,s.i+20000);prog&&prog(s.i/text.length);await tick();if(!live())return null}parseEnd(s);return finishParse(s)}
+
+/* Validation core */
+function inferSchema(header,rows){return header.map((name,j)=>{let ne=0,en=0,aI=true,aN=true;
+for(const r of rows){const v=r[j];if(v===undefined)continue;if(v.trim()===''){en++;continue}ne++;if(aI&&!chk('integer',v))aI=false;if(aN&&!chk('number',v))aN=false}
+return{name,type:ne&&aI?'integer':ne&&aN?'number':'string',required:en===0&&rows.length>0,min:null,max:null,unique:false,key:false,group:false}})}
+function vInit(cols){return{cols,seen:cols.map(()=>new Map()),keys:new Map(),kc:cols.map((c,j)=>c.key?j:-1).filter(j=>j>=0),issues:new Map(),listed:[],errors:0,badRows:0,groups:new Map(),gi:cols.findIndex(c=>c.group)}}
+function vRun(s,rows,lines,a,b){const cols=s.cols,n=cols.length;
+for(let k=a;k<b;k++){const r=rows[k];let ne=0;
+const add=(code,j,msg,val)=>{ne++;s.errors++;const key=code+'\u0001'+j;let g=s.issues.get(key);if(!g){g={code,col:j,count:0,ex:[]};s.issues.set(key,g)}g.count++;if(g.ex.length<L.samples)g.ex.push([k+1,lines[k]]);
+if(s.listed.length<L.listed)s.listed.push({row:k+1,line:lines[k],col:j,code,msg,val:val===undefined?'':String(val).slice(0,40)})};
+if(r.length!==n)add('ragged',-1,'expected '+n+' fields, found '+r.length);
+else{for(let j=0;j<n;j++){const c=cols[j],v=r[j];
+if(v.trim()===''){if(c.required||c.key)add('required',j,'value required');continue}
+if(!chk(c.type,v)){add('type',j,'not a valid '+c.type,v);continue}
+if(c.type!=='string'){const x=+v;if((c.min!==null&&x<c.min)||(c.max!==null&&x>c.max))add('range',j,'outside '+(c.min===null?'-inf':c.min)+' to '+(c.max===null?'inf':c.max),v)}
+if(c.unique){if(s.seen[j].has(v))add('unique',j,'duplicate of row '+s.seen[j].get(v),v);else s.seen[j].set(v,k+1)}}
+if(s.kc.length&&s.kc.every(j=>r[j].trim()!=='')){const kk=JSON.stringify(s.kc.map(j=>r[j]));
+if(s.keys.has(kk))add('duplicate_key',-1,'key already used by row '+s.keys.get(kk),s.kc.map(j=>r[j]).join('|'));else s.keys.set(kk,k+1)}}
+if(ne)s.badRows++;
+if(s.gi>=0){let gv=r.length>s.gi?(r[s.gi]===''?'(empty)':r[s.gi]):'(missing)';if(!s.groups.has(gv)&&s.groups.size>=L.groups)gv='(other groups)';
+let g=s.groups.get(gv);if(!g){g={rows:0,bad:0,errors:0};s.groups.set(gv,g)}g.rows++;if(ne){g.bad++;g.errors+=ne}}}}
+function fin(s,n){const nm=j=>j>=0?s.cols[j].name:'';
+return{rows:n,errors:s.errors,badRows:s.badRows,
+issues:[...s.issues.values()].map(g=>({code:g.code,col:nm(g.col),count:g.count,ex:g.ex,src:g.ex.map(e=>'row '+e[0]+' (line '+e[1]+')').join(', ')+(g.count>g.ex.length?' …':'')})).sort((a,b)=>b.count-a.count||((a.code+a.col)<(b.code+b.col)?-1:1)),
+listed:s.listed.map(e=>({...e,col:nm(e.col)})),groupBy:s.gi>=0?s.cols[s.gi].name:null,
+groups:[...s.groups].map(([value,g])=>({value,...g})).sort((a,b)=>a.value<b.value?-1:1)}}
+function validateSync(rows,lines,cols){const s=vInit(cols);vRun(s,rows,lines,0,rows.length);return fin(s,rows.length)}
+async function runValidate(rows,lines,cols,live,prog){const s=vInit(cols);
+for(let a=0;a<rows.length;a+=L.batch){vRun(s,rows,lines,a,Math.min(rows.length,a+L.batch));prog&&prog((a+L.batch)/rows.length);await tick();if(!live())return null}return s}
+
+/* Diff */
+function diffV(A,B){const kn=v=>v.columns.filter(c=>c.key).map(c=>c.name).sort().join('\u0001');
+if(!kn(A)||kn(A)!==kn(B))return{err:'Cannot compare v'+A.n+' and v'+B.n+': they do not share the same non-empty primary key columns.'};
+const na=A.columns.map(c=>c.name),nb=B.columns.map(c=>c.name),common=na.filter(x=>nb.includes(x)),keyN=kn(A).split('\u0001');
+const ia=new Map(na.map((x,i)=>[x,i])),ib=new Map(nb.map((x,i)=>[x,i])),kf=(r,ix)=>keyN.map(k=>r[ix.get(k)]),ks=a=>JSON.stringify(a);
+const mA=new Map(A.rows.map(r=>[ks(kf(r,ia)),r])),seenB=new Set();
+const o={added:0,removed:0,changed:0,same:0,items:[],addedCols:nb.filter(x=>!na.includes(x)),removedCols:na.filter(x=>!nb.includes(x)),typeChanged:common.filter(x=>A.columns[ia.get(x)].type!==B.columns[ib.get(x)].type)};
+const push=it=>{if(o.items.length<L.diff)o.items.push(it)};
+for(const r of B.rows){const kv=kf(r,ib),k=ks(kv),old=mA.get(k);seenB.add(k);
+if(!old){o.added++;push({kind:'added',key:kv.join('|'),f:[]});continue}
+const f=[];for(const x of common){const p=old[ia.get(x)],q=r[ib.get(x)];if(p!==q)f.push([x,p,q])}
+if(f.length){o.changed++;push({kind:'changed',key:kv.join('|'),f:f.slice(0,L.fdiff)})}else o.same++}
+for(const[k,r]of mA)if(!seenB.has(k)){o.removed++;push({kind:'removed',key:kf(r,ia).join('|'),f:[]})}
+return o}
+
+/* Strict history restore */
+const isO=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
+const exact=(o,ks)=>{const a=Object.keys(o);return a.length===ks.length&&ks.every(k=>Object.hasOwn(o,k))};
+const HEX=/^[0-9a-f]{64}$/,TYPES=['string','integer','number'],bnd=x=>x===null||(typeof x==='number'&&Number.isFinite(x));
+function parseHistory(o){const bad=m=>{throw new Error(m)};
+if(!isO(o)||!exact(o,['format','versions'])||o.format!=='rowbook/1'||!Array.isArray(o.versions))bad('not a Rowbook history file');
+if(o.versions.length>L.versions)bad('more than '+L.versions+' versions');
+let prev=null,total=0;const out=[];
+o.versions.forEach((v,i)=>{const w='v'+(i+1)+': ';
+if(!isO(v)||!exact(v,['n','hash','parent','label','created','columns','rows']))bad(w+'unexpected shape');
+if(v.n!==i+1)bad(w+'bad version number');
+if(typeof v.label!=='string'||v.label.length>L.label)bad(w+'bad label');
+if(typeof v.created!=='string'||!/^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z$/.test(v.created))bad(w+'bad timestamp');
+if(typeof v.hash!=='string'||!HEX.test(v.hash)||!(v.parent===null||(typeof v.parent==='string'&&HEX.test(v.parent))))bad(w+'bad hash field');
+if(v.parent!==prev)bad(w+'parent link broken');
+if(!Array.isArray(v.columns)||!v.columns.length||v.columns.length>L.cols)bad(w+'bad columns');
+const names=new Set();
+const columns=v.columns.map(c=>{if(!isO(c)||!exact(c,['name','type','required','min','max','unique','key','group'])||typeof c.name!=='string'||!c.name||c.name.length>L.name||names.has(c.name)||!TYPES.includes(c.type)||!bnd(c.min)||!bnd(c.max)||['required','unique','key','group'].some(k=>typeof c[k]!=='boolean'))bad(w+'bad column definition');
+names.add(c.name);return{name:c.name,type:c.type,required:c.required,min:c.min,max:c.max,unique:c.unique,key:c.key,group:c.group}});
+if(columns.filter(c=>c.group).length>1)bad(w+'more than one group column');
+if(!Array.isArray(v.rows)||v.rows.length>L.rows)bad(w+'bad rows');
+const rows=v.rows.map(r=>{if(!Array.isArray(r)||r.length!==columns.length||r.some(x=>typeof x!=='string'||x.length>L.field))bad(w+'bad row shape');return r.slice()});
+const nv={n:v.n,hash:v.hash,parent:v.parent,label:v.label,created:v.created,columns,rows};
+total+=JSON.stringify(nv).length;if(total>L.hist)bad('history exceeds size limit');
+if(hashOf(nv)!==v.hash)bad(w+'hash mismatch (content differs from its recorded hash)');
+if(validateSync(rows,rows.map((_,k)=>k+2),columns).errors)bad(w+'rows violate the recorded schema');
+prev=v.hash;out.push(nv)});
+return out}
+
+/* UI state */
+let runId=0;
+const S={parsed:null,cols:null,header:null,result:null,versions:[],seq:0};
+const setStatus=(k,m)=>{const s=$('status');s.dataset.kind=k;s.textContent=m};
+function setState(st){const busy=st==='parsing'||st==='validating';$('summary').dataset.state=st;
+$('validate').disabled=!S.parsed||busy;$('cancel').disabled=!busy;
+$('snap').disabled=!(st==='validated'&&S.result&&S.result.errors===0&&S.result.rows>0);
+if(!busy)$('prog').value=0;document.body.setAttribute('aria-busy',busy)}
+const done=()=>{S.seq++;$('summary').dataset.seq=S.seq};
+const fillBody=(id,trs)=>$(id).tBodies[0].replaceChildren(...trs);
+function clearResults(){const sm=$('summary');sm.textContent='No results yet.';for(const k of['rows','errors','badrows'])delete sm.dataset[k];
+fillBody('issues',[]);fillBody('groups',[]);fillBody('rowerrs',[]);$('groupbox').hidden=true}
+function renderIssues(list){fillBody('issues',list.map(g=>E('tr',{'data-code':g.code,'data-col':g.col,'data-count':g.count},E('td',{t:CODES[g.code]||g.code}),E('td',{t:g.col||'—'}),E('td',{t:g.count}),E('td',{t:g.src}))))}
+function renderResult(r){const sm=$('summary');
+sm.textContent=r.errors?r.rows+' rows · '+r.errors+' error(s) in '+r.badRows+' row(s)':r.rows+' rows · no errors, valid and ready to snapshot';
+Object.assign(sm.dataset,{rows:r.rows,errors:r.errors,badrows:r.badRows});
+renderIssues(r.issues);
+$('groupbox').hidden=r.groupBy===null;
+if(r.groupBy!==null){$('grouphead').textContent='Quality by group, column: '+r.groupBy;
+fillBody('groups',r.groups.map(g=>E('tr',{'data-group':g.value,'data-rows':g.rows,'data-bad':g.bad,'data-errors':g.errors},E('td',{t:g.value}),E('td',{t:g.rows}),E('td',{t:g.bad}),E('td',{t:g.errors}))))}
+fillBody('rowerrs',r.listed.map(e=>E('tr',{},E('td',{t:e.row}),E('td',{t:e.line}),E('td',{t:e.col||'—'}),E('td',{t:(CODES[e.code]||e.code)+': '+e.msg}),E('td',{t:e.val}))));
+$('reh').textContent='Row errors'+(r.errors>r.listed.length?' (first '+r.listed.length+' of '+r.errors+' listed)':'')}
+function renderSchema(){const tb=$('schema').tBodies[0];tb.replaceChildren();if(!S.cols)return;
+S.cols.forEach((c,i)=>{const inp=(f,at)=>E('input',{'data-i':i,'data-f':f,'aria-label':f+' of column '+c.name,...at});
+const sel=E('select',{'data-i':i,'data-f':'type','aria-label':'type of column '+c.name},...TYPES.map(t=>E('option',{value:t,t})));sel.value=c.type;
+const ck=f=>{const x=inp(f,{type:'checkbox'});x.checked=c[f];return x};
+const rg=f=>{const x=inp(f,{type:'text',inputmode:'decimal'});x.value=c[f]===null?'':String(c[f]);x.disabled=c.type==='string';return x};
+tb.append(E('tr',{},E('th',{scope:'row',t:c.name}),E('td',{},sel),E('td',{},ck('required')),E('td',{},rg('min')),E('td',{},rg('max')),E('td',{},ck('unique')),E('td',{},ck('key')),E('td',{},ck('group'))))})}
+function stale(){++runId;S.result=null;clearResults();if(S.parsed){setState('stale');setStatus('info','Schema changed. Press Validate.')}}
+function onEdit(ev){const el=ev.target,f=el.dataset.f;if(!S.cols||!f)return;const i=+el.dataset.i,c=S.cols[i];
+if(f==='type'){c.type=el.value;const tr=el.closest('tr');for(const m of['min','max'])tr.querySelector('[data-f='+m+']').disabled=c.type==='string'}
+else if(f==='min'||f==='max'){const x=el.value.trim();if(x===''||chk('number',x)){el.removeAttribute('aria-invalid');c[f]=x===''?null:+x}else{el.setAttribute('aria-invalid','true');c[f]=null;setStatus('err','Range bound for '+c.name+' must be a finite number; bound cleared.')}}
+else{c[f]=el.checked;if(f==='group'&&el.checked)S.cols.forEach((o,j)=>{if(j!==i){o.group=false;const b=document.querySelector('[data-i="'+j+'"][data-f="group"]');if(b)b.checked=false}})}
+stale()}
+$('schema').addEventListener('input',onEdit);$('schema').addEventListener('change',onEdit);
+
+async function loadText(text){
+if(new Blob([text]).size>L.bytes){setStatus('err','Input is larger than '+L.bytes/1e6+' MB; nothing loaded.');return}
+const id=++runId,live=()=>id===runId;S.result=null;clearResults();setState('parsing');setStatus('info','Parsing…');
+try{const p=await parseAsync(text.replace(/^\uFEFF/,''),live,x=>{$('prog').value=x});if(!p)return;
+if(p.errors.length){S.parsed=null;renderIssues(p.errors.map(e=>({code:'parse',col:'',count:1,src:'line '+e.line+': '+e.msg})));setState('failed');setStatus('err','Rejected: '+p.errors.length+' parse problem(s); nothing was loaded.');done();return}
+const hk=JSON.stringify(p.header);if(!S.cols||S.header!==hk){S.cols=inferSchema(p.header,p.rows);S.header=hk}
+S.parsed=p;renderSchema();setStatus('info','Parsed '+p.rows.length+' rows × '+p.header.length+' columns.')}
+catch(e){S.parsed=null;setState('failed');setStatus('err','Internal error: '+e.message);done();return}
+await runValidation()}
+async function runValidation(){if(!S.parsed)return;
+const id=++runId,live=()=>id===runId,cols=S.cols.map(c=>({...c})),p=S.parsed;S.result=null;setState('validating');setStatus('info','Validating…');
+try{const s=await runValidate(p.rows,p.lines,cols,live,x=>{$('prog').value=Math.min(1,x)});if(!s||!live())return;
+S.result=fin(s,p.rows.length);renderResult(S.result);setState('validated');
+setStatus(S.result.errors?'err':'ok',S.result.errors?S.result.errors+' error(s) found; snapshot is disabled until data is valid.':'Valid. You can snapshot this data.');done()}
+catch(e){setState('failed');setStatus('err','Internal error: '+e.message);done()}}
+
+function snapshot(){const fail=m=>setStatus('err',m);
+if(!S.parsed||!S.result||S.result.errors||!S.result.rows)return fail('Only fully valid, current data can be snapshotted.');
+if(S.versions.length>=L.versions)return fail('History limit reached ('+L.versions+' versions).');
+const cols=S.cols.map(c=>({name:c.name,type:c.type,required:c.required,min:c.min,max:c.max,unique:c.unique,key:c.key,group:c.group}));
+if(validateSync(S.parsed.rows,S.parsed.lines,cols).errors)return fail('Revalidation failed; snapshot refused.');
+const prev=S.versions.at(-1),lab=$('label').value.trim().slice(0,L.label)||'snapshot '+(S.versions.length+1);
+const v={n:S.versions.length+1,hash:'',parent:prev?prev.hash:null,label:lab,created:new Date().toISOString(),columns:cols,rows:S.parsed.rows.map(r=>r.slice())};v.hash=hashOf(v);
+if(S.versions.reduce((a,x)=>a+JSON.stringify(x).length,JSON.stringify(v).length)>L.hist)return fail('History size limit ('+L.hist/1e6+' MB) would be exceeded.');
+S.versions.push(v);renderVersions();setStatus('ok','Snapshot v'+v.n+' kept in memory ('+v.hash.slice(0,12)+'). Export to keep it.')}
+function renderVersions(){
+$('versions').replaceChildren(...S.versions.map(v=>E('li',{'data-n':v.n,'data-hash':v.hash},E('span',{t:'v'+v.n+' · '}),E('code',{t:v.hash.slice(0,12)}),E('span',{t:' · '+v.label+' · '+v.rows.length+' rows · '+v.created+' '}),E('button',{'aria-label':'Inspect version '+v.n},'Inspect'))));
+for(const id of['from','to'])$(id).replaceChildren(...S.versions.map(v=>E('option',{value:v.n,t:'v'+v.n+' '+v.hash.slice(0,8)})));
+if(S.versions.length){$('from').value=1;$('to').value=S.versions.length}
+$('inspect').replaceChildren();$('diffsum').textContent='';fillBody('difftbl',[]);
+$('export').disabled=!S.versions.length;$('diff').disabled=S.versions.length<2}
+const T=(head,rows)=>E('div',{class:'scroll'},E('table',{class:'t'},E('thead',{},E('tr',{},...head.map(h=>E('th',{scope:'col',t:h})))),E('tbody',{},...rows.map(r=>E('tr',{},...r.map(c=>E('td',{t:c})))))));
+function inspect(n){const v=S.versions[n-1];if(!v)return;
+$('inspect').replaceChildren(E('h3',{t:'Version '+v.n+': '+v.label}),E('p',{class:'mono',t:'hash '+v.hash}),E('p',{class:'mono',t:'parent '+(v.parent||'none (root)')}),
+E('p',{t:'created '+v.created+' · '+v.rows.length+' rows · recomputed hash '+(hashOf(v)===v.hash?'matches':'MISMATCH')}),
+T(['Column','Type','Required','Min','Max','Unique','Key','Group'],v.columns.map(c=>[c.name,c.type,c.required,c.min===null?'':c.min,c.max===null?'':c.max,c.unique,c.key,c.group].map(String))),
+E('p',{class:'mut',t:'First '+Math.min(10,v.rows.length)+' rows'}),T(v.columns.map(c=>c.name),v.rows.slice(0,10)))}
+function showDiff(){const sum=$('diffsum');for(const k of Object.keys(sum.dataset))delete sum.dataset[k];fillBody('difftbl',[]);
+const a=S.versions[$('from').value-1],b=S.versions[$('to').value-1];
+if(!a||!b){sum.dataset.kind='err';sum.textContent='Pick two versions.';return}
+const d=diffV(a,b);if(d.err){sum.dataset.kind='err';sum.textContent=d.err;return}
+Object.assign(sum.dataset,{kind:'ok',added:d.added,removed:d.removed,changed:d.changed,same:d.same,addedcols:d.addedCols.join(','),removedcols:d.removedCols.join(','),typechanged:d.typeChanged.join(',')});
+sum.textContent='v'+a.n+' → v'+b.n+': '+d.added+' added, '+d.removed+' removed, '+d.changed+' changed, '+d.same+' unchanged (by primary key; raw text compared on shared columns).'+(d.addedCols.length?' New columns: '+d.addedCols.join(', ')+'.':'')+(d.removedCols.length?' Dropped columns: '+d.removedCols.join(', ')+'.':'')+(d.typeChanged.length?' Type changed: '+d.typeChanged.join(', ')+'.':'')+(d.items.length<d.added+d.removed+d.changed?' List truncated at '+L.diff+'.':'');
+const cut=s=>s.length>40?s.slice(0,40)+'…':s;
+fillBody('difftbl',d.items.map(it=>E('tr',{'data-kind':it.kind,'data-key':it.key,'data-fields':it.f.map(x=>x[0]).join(',')},E('td',{t:it.kind}),E('td',{t:it.key}),E('td',{t:it.f.map(x=>x[0]+': '+cut(x[1])+' → '+cut(x[2])).join('; ')}))))}
+async function restore(f){try{if(f.size>L.json)throw new Error('file larger than '+L.json/1e6+' MB');
+const vs=parseHistory(JSON.parse(await f.text()));S.versions=vs;renderVersions();
+setStatus('ok','Restored '+vs.length+' version(s): every hash and parent link was recomputed and every version re-validated. This does not prove who wrote the file.')}
+catch(e){setStatus('err','Restore refused, nothing changed: '+e.message)}}
+
+$('file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+if(f.size>L.bytes)return setStatus('err','File is larger than '+L.bytes/1e6+' MB limit; nothing loaded.');
+let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())}catch{return setStatus('err','File is not valid UTF-8; nothing loaded.')}
+$('paste').value=t;loadText(t)};
+$('parse').onclick=()=>loadText($('paste').value);
+$('paste').onkeydown=ev=>{if(ev.key==='Enter'&&ev.ctrlKey){ev.preventDefault();loadText($('paste').value)}};
+$('validate').onclick=runValidation;
+$('cancel').onclick=()=>{++runId;setState('cancelled');setStatus('info','Cancelled; in-flight results discarded.')};
+$('snap').onclick=snapshot;
+$('versions').onclick=ev=>{const b=ev.target.closest('button');if(b)inspect(+b.closest('li').dataset.n)};
+$('diff').onclick=showDiff;
+$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({format:'rowbook/1',versions:S.versions})],{type:'application/json'}));
+const a=E('a',{href:u,download:'rowbook-history.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+setStatus('warn','Exported '+S.versions.length+' version(s). The file holds your raw data in plain text and is not signed or encrypted.')};
+$('restoreBtn').onclick=()=>$('restore').click();
+$('restore').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(f)restore(f)};
+window.Rowbook={limits:L,sha256,parse:parseSync,validate:validateSync,infer:inferSchema,diff:diffV,
+async run(text,cols){const p=await parseAsync(text,()=>true);if(p.errors.length)return{errors:-1,badRows:-1};return fin(await runValidate(p.rows,p.lines,cols,()=>true),p.rows.length)}};
+clearResults();setState('idle');renderVersions();
+})();
+</script></body></html>
