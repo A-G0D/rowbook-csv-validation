@@ -2,8 +2,8 @@
   "schema": "cigate.contract",
   "version": 1,
   "columns": ["sku", "bin", "qty", "price"],
-  "key": ["sku"],
-  "numeric": ["qty"],
+  "key": "sku",
+  "numeric": "qty",
   "thresholds": {
     "added": {"max": 0, "severity": "warning"},
     "removed": {"max": 0, "severity": "error"},
