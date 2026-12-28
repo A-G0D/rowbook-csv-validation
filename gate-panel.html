@@ -1,0 +1,59 @@
+<!-- SPDX-License-Identifier: MIT; Copyright (c) 2026 Project contributors. Fragment: insert inside the existing main element, after gate-core.js is inlined. -->
+<section id="cig-panel" aria-labelledby="cig-title">
+<style>
+#cig-panel{font:inherit}
+#cig-panel summary{cursor:pointer;font-weight:600}
+#cig-panel label{display:block;margin-top:.6em}
+#cig-panel input[type=text]{width:100%;max-width:48em;font-family:monospace}
+#cig-panel button{margin-top:.8em;padding:.4em 1em}
+#cig-panel :focus-visible{outline:3px solid #1a5fb4;outline-offset:2px}
+#cig-panel pre{white-space:pre-wrap;word-break:break-all;border:1px solid #888;padding:.6em;min-height:2em}
+</style>
+<details id="cig-details" open>
+<summary id="cig-title">CI gate (offline, local only)</summary>
+<form id="cig-form" novalidate aria-describedby="cig-help">
+<p id="cig-help">Choose a contract, an approved baseline and a candidate, then paste the pin you retained independently of the repository. Nothing leaves this page and the pin is not stored.</p>
+<label for="cig-contract">Contract (JSON)</label>
+<input type="file" id="cig-contract">
+<label for="cig-baseline">Baseline CSV</label>
+<input type="file" id="cig-baseline">
+<label for="cig-candidate">Candidate CSV</label>
+<input type="file" id="cig-candidate">
+<label for="cig-pin">Approved pin</label>
+<input type="text" id="cig-pin" autocomplete="off" spellcheck="false">
+<button type="submit" id="cig-run">Run gate</button>
+</form>
+<p id="cig-status" role="status" data-state="idle">Idle.</p>
+<pre id="cig-report" role="region" tabindex="0" aria-label="Gate report"></pre>
+</details>
+<script>
+(function(){
+var G=globalThis.CIGate,$=function(i){return document.getElementById(i)};
+var form=$('cig-form'),st=$('cig-status'),out=$('cig-report'),btn=$('cig-run'),busy=false,runs=0;
+function one(id){var l=$(id).files;return l&&l.length===1?l[0]:null}
+function lim(f,m){return f&&f.size<=m?f:null}
+form.addEventListener('submit',async function(ev){
+  ev.preventDefault();
+  if(busy)return;
+  busy=true;runs++;
+  var n=runs,r;
+  out.textContent='';out.removeAttribute('data-exit');out.removeAttribute('data-run');out.setAttribute('aria-busy','true');
+  st.setAttribute('data-state','running');st.textContent='Running...';btn.disabled=true;
+  try{
+    var cf=lim(one('cig-contract'),G.LIMITS.contract),ct=null;
+    if(cf){try{ct=new Uint8Array(await cf.arrayBuffer())}catch(e){ct=null}}
+    r=await G.run({contract:ct,baseline:lim(one('cig-baseline'),G.LIMITS.csv),candidate:lim(one('cig-candidate'),G.LIMITS.csv),pin:$('cig-pin').value});
+  }catch(e){
+    r=(G&&G.fail)?G.fail('internal'):{exit:70,code:'internal',report:''};
+  }
+  out.textContent=r.report;
+  out.setAttribute('data-exit',String(r.exit));
+  out.setAttribute('data-run',String(n));
+  out.removeAttribute('aria-busy');
+  st.textContent='Done: '+r.code+' (exit '+r.exit+')';
+  st.setAttribute('data-state','done');
+  busy=false;btn.disabled=false;
+});
+})();
+</script>
+</section>
